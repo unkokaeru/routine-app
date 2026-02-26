@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Routine</string>
+    <string name="notification_channel_status">Routine Status</string>
+    <string name="notification_channel_status_desc">Persistent notification showing current routine progress</string>
+    <string name="notification_channel_reminders">Routine Reminders</string>
+    <string name="notification_channel_reminders_desc">Alerts when a new routine block starts</string>
+    <string name="action_done">Done</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_open">Open</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_editor">Editor</string>
+    <string name="tab_stats">Stats</string>
+    <string name="tab_settings">Settings</string>
+    <string name="no_routine_today">No routine configured for today.</string>
+    <string name="import_data">Import Routine</string>
+    <string name="export_data">Export Routine</string>
+    <string name="import_success">Routine imported successfully.</string>
+    <string name="import_error">Failed to import routine.</string>
+    <string name="export_success">Routine exported successfully.</string>
+    <string name="no_data">No routine data. Import a routine file to get started.</string>
+</resources>
