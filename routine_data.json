@@ -1,0 +1,623 @@
+{
+  "version": 1,
+  "tags": [
+    {
+      "id": "shampoo_day",
+      "name": "Shampoo Day",
+      "behavior": "ALTERNATE",
+      "scheduledDays": [],
+      "defaultValue": true,
+      "sortOrder": 0
+    },
+    {
+      "id": "cooking_day",
+      "name": "My Cooking Day",
+      "behavior": "MANUAL",
+      "scheduledDays": [],
+      "defaultValue": false,
+      "sortOrder": 1
+    },
+    {
+      "id": "mon_tue",
+      "name": "Mon/Tue (Omoikane)",
+      "behavior": "SCHEDULED",
+      "scheduledDays": ["MONDAY", "TUESDAY"],
+      "defaultValue": false,
+      "sortOrder": 2
+    },
+    {
+      "id": "wed_thu_fri",
+      "name": "Wed-Fri (Yatagarasu)",
+      "behavior": "SCHEDULED",
+      "scheduledDays": ["WEDNESDAY", "THURSDAY", "FRIDAY"],
+      "defaultValue": false,
+      "sortOrder": 3
+    },
+    {
+      "id": "saturday",
+      "name": "Saturday",
+      "behavior": "SCHEDULED",
+      "scheduledDays": ["SATURDAY"],
+      "defaultValue": false,
+      "sortOrder": 4
+    },
+    {
+      "id": "sunday",
+      "name": "Sunday",
+      "behavior": "SCHEDULED",
+      "scheduledDays": ["SUNDAY"],
+      "defaultValue": false,
+      "sortOrder": 5
+    }
+  ],
+  "routines": [
+    {
+      "id": "weekday",
+      "name": "Monday – Friday",
+      "applicableDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
+      "items": [
+        {
+          "id": "wd-wake",
+          "title": "Drink a glass of water, open curtains for natural light.",
+          "startTime": null,
+          "endTime": null,
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "wd-bathroom",
+          "title": "Head to the bathroom\u2026",
+          "startTime": "06:30",
+          "endTime": "07:00",
+          "condition": null,
+          "children": [
+            {
+              "id": "wd-bath-shave",
+              "title": "If needed, shave.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-bath-shower",
+              "title": "Get in shower (low pressure)\u2026",
+              "condition": null,
+              "children": [
+                {
+                  "id": "wd-bath-shower-shampoo",
+                  "title": "Use shampoo, then rinse.",
+                  "description": "Every other day.",
+                  "condition": "shampoo_day",
+                  "children": []
+                },
+                {
+                  "id": "wd-bath-shower-conditioner",
+                  "title": "Use conditioner, letting it sit.",
+                  "condition": null,
+                  "children": []
+                },
+                {
+                  "id": "wd-bath-shower-bodywash",
+                  "title": "Use body wash, letting it sit.",
+                  "condition": null,
+                  "children": []
+                },
+                {
+                  "id": "wd-bath-shower-teeth",
+                  "title": "Brush teeth whilst waiting.",
+                  "condition": null,
+                  "children": []
+                },
+                {
+                  "id": "wd-bath-shower-rinse",
+                  "title": "Rinse everything out thoroughly.",
+                  "condition": null,
+                  "children": []
+                },
+                {
+                  "id": "wd-bath-shower-face",
+                  "title": "Wash face using just a water-based cleanse.",
+                  "condition": null,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "wd-bath-dryoff",
+              "title": "Get out of shower, pat skin dry, then put on clean dressing gown.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-bath-hair",
+              "title": "Use salt spray and blow dry hair, styling as needed.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-bath-deodorant",
+              "title": "Apply roll-on deodorant, letting it dry fully.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-bath-minoxidil",
+              "title": "Massage minoxidil into clean, dry scalp, then use dermaroller.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-bath-oral",
+              "title": "Floss, tongue scrape, and use mouthwash.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-bath-handcream",
+              "title": "Apply hand cream.",
+              "condition": null,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "wd-bedroom",
+          "title": "Head back to bedroom\u2026",
+          "startTime": "07:00",
+          "endTime": "07:30",
+          "condition": null,
+          "children": [
+            {
+              "id": "wd-bed-laundry",
+              "title": "Put on any laundry if needed.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-bed-yoga",
+              "title": "20 minutes of yoga, ending in savasana \u2013 focus on breathing, and allow minoxidil to absorb.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-bed-dressed",
+              "title": "Get dressed, vacuum if needed.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-bed-skincare",
+              "title": "Complete skincare: toner \u2192 serum \u2192 moisturiser \u2192 eye cream \u2192 SPF 50+, letting each layer absorb.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-bed-omega3",
+              "title": "Take Omega-3 supplements.",
+              "condition": null,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "wd-lounge",
+          "title": "Head to the lounge\u2026",
+          "startTime": "07:30",
+          "endTime": "07:50",
+          "condition": null,
+          "children": [
+            {
+              "id": "wd-lounge-breakfast",
+              "title": "Have some breakfast; anything works.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-lounge-journal",
+              "title": "Journal a bit, scheduling out the day and writing down thoughts.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "wd-lounge-email",
+              "title": "Process actionable emails and catch-up with news sources like the FT/Economist.",
+              "condition": null,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "wd-drive",
+          "title": "Go for a drive (drop-off wifey if needed, or maybe go to campus).",
+          "startTime": "07:50",
+          "endTime": "09:00",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "wd-work-am-omoikane",
+          "title": "Omoikane \u2013 morning block.",
+          "startTime": "09:00",
+          "endTime": "12:30",
+          "condition": "mon_tue",
+          "children": []
+        },
+        {
+          "id": "wd-work-am-yatagarasu",
+          "title": "Yatagarasu \u2013 morning block.",
+          "startTime": "09:00",
+          "endTime": "12:30",
+          "condition": "wed_thu_fri",
+          "children": []
+        },
+        {
+          "id": "wd-lunch",
+          "title": "Lunch.",
+          "startTime": "12:30",
+          "endTime": "13:00",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "wd-work-pm-omoikane",
+          "title": "Omoikane \u2013 afternoon block.",
+          "startTime": "13:00",
+          "endTime": "16:00",
+          "condition": "mon_tue",
+          "children": []
+        },
+        {
+          "id": "wd-work-pm-yatagarasu",
+          "title": "Yatagarasu \u2013 afternoon block.",
+          "startTime": "13:00",
+          "endTime": "16:00",
+          "condition": "wed_thu_fri",
+          "children": []
+        },
+        {
+          "id": "wd-reading",
+          "title": "Read a book, pick up wifey if needed.",
+          "startTime": "16:00",
+          "endTime": "17:00",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "wd-evening-cleanse",
+          "title": "Quick double cleanse, oil-based cleanser \u2192 water-based cleanser, rinsing face afterwards, then apply minoxidil into dry scalp again.",
+          "startTime": "17:00",
+          "endTime": "17:15",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "wd-evening-wind",
+          "title": "Quick final email replies, dim lights, and put on some ambient music.",
+          "startTime": "17:15",
+          "endTime": "17:30",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "wd-dinner-cook",
+          "title": "Cook dinner.",
+          "startTime": "17:30",
+          "endTime": "18:30",
+          "condition": "cooking_day",
+          "children": []
+        },
+        {
+          "id": "wd-dinner-relax",
+          "title": "Relax and journal downstairs.",
+          "startTime": "17:30",
+          "endTime": "18:30",
+          "condition": "!cooking_day",
+          "children": []
+        },
+        {
+          "id": "wd-dinner-eat",
+          "title": "Eat dinner and wind down.",
+          "startTime": "18:30",
+          "endTime": "20:00",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "wd-cleanup-cook",
+          "title": "Clean up from cooking.",
+          "startTime": "20:00",
+          "endTime": "20:30",
+          "condition": "cooking_day",
+          "children": []
+        },
+        {
+          "id": "wd-cleanup-prep",
+          "title": "Prep for the next day.",
+          "startTime": "20:00",
+          "endTime": "20:30",
+          "condition": "!cooking_day",
+          "children": []
+        },
+        {
+          "id": "wd-night-routine",
+          "title": "Brush teeth, floss, and tongue scrape. Then, evening skincare (toner \u2192 serum \u2192 moisturiser \u2192 eye cream) followed by some gentle stretching.",
+          "startTime": "20:30",
+          "endTime": "20:45",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "wd-sleep",
+          "title": "Settle down, fall asleep.",
+          "startTime": "20:45",
+          "endTime": "21:15",
+          "condition": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "weekend",
+      "name": "Saturday \u2013 Sunday",
+      "applicableDays": ["SATURDAY", "SUNDAY"],
+      "items": [
+        {
+          "id": "we-wake",
+          "title": "Drink a glass of water, open curtains for natural light.",
+          "startTime": null,
+          "endTime": null,
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "we-bathroom",
+          "title": "Head to the bathroom\u2026",
+          "startTime": "08:00",
+          "endTime": "09:00",
+          "condition": null,
+          "children": [
+            {
+              "id": "we-bath-shave",
+              "title": "If needed, shave.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-bath-shower",
+              "title": "Get in shower (low pressure)\u2026",
+              "condition": null,
+              "children": [
+                {
+                  "id": "we-bath-shower-shampoo",
+                  "title": "Use shampoo, then rinse.",
+                  "description": "Every other day.",
+                  "condition": "shampoo_day",
+                  "children": []
+                },
+                {
+                  "id": "we-bath-shower-conditioner",
+                  "title": "Use conditioner, letting it sit.",
+                  "condition": null,
+                  "children": []
+                },
+                {
+                  "id": "we-bath-shower-bodywash",
+                  "title": "Use body wash, letting it sit.",
+                  "condition": null,
+                  "children": []
+                },
+                {
+                  "id": "we-bath-shower-teeth",
+                  "title": "Brush teeth whilst waiting.",
+                  "condition": null,
+                  "children": []
+                },
+                {
+                  "id": "we-bath-shower-rinse",
+                  "title": "Rinse everything out thoroughly.",
+                  "condition": null,
+                  "children": []
+                },
+                {
+                  "id": "we-bath-shower-face",
+                  "title": "Wash face using just a water-based cleanse.",
+                  "condition": null,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "we-bath-dryoff",
+              "title": "Get out of shower, pat skin dry, then put on clean dressing gown.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-bath-hair",
+              "title": "Use salt spray and blow dry hair, styling as needed.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-bath-deodorant",
+              "title": "Apply roll-on deodorant, letting it dry fully.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-bath-minoxidil",
+              "title": "Massage minoxidil into clean, dry scalp, then use dermaroller.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-bath-oral",
+              "title": "Floss, tongue scrape, and use mouthwash.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-bath-handcream",
+              "title": "Apply hand cream.",
+              "condition": null,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "we-bedroom",
+          "title": "Head back to bedroom\u2026",
+          "startTime": "09:00",
+          "endTime": "10:00",
+          "condition": null,
+          "children": [
+            {
+              "id": "we-bed-laundry",
+              "title": "Put on any laundry if needed.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-bed-yoga",
+              "title": "30 minutes of yoga, ending in savasana \u2013 focus on breathing, and allow minoxidil to absorb.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-bed-dressed",
+              "title": "Get dressed, vacuum if needed.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-bed-skincare",
+              "title": "Complete skincare: toner \u2192 serum \u2192 moisturiser \u2192 eye cream \u2192 SPF 50+, letting each layer absorb.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-bed-omega3",
+              "title": "Take Omega-3 supplements.",
+              "condition": null,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "we-lounge",
+          "title": "Head to the lounge\u2026",
+          "startTime": "10:00",
+          "endTime": "11:00",
+          "condition": null,
+          "children": [
+            {
+              "id": "we-lounge-breakfast",
+              "title": "Have some breakfast; anything works.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-lounge-journal",
+              "title": "Journal a bit, scheduling out the day and writing down thoughts.",
+              "condition": null,
+              "children": []
+            },
+            {
+              "id": "we-lounge-email",
+              "title": "Process actionable emails and catch-up with news sources like the FT/Economist.",
+              "condition": null,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "we-flex-sat",
+          "title": "Flexible \u2013 generally a date with wifey.",
+          "startTime": "11:00",
+          "endTime": "17:00",
+          "condition": "saturday",
+          "children": []
+        },
+        {
+          "id": "we-flex-sun",
+          "title": "Flexible \u2013 weekly shop.",
+          "startTime": "11:00",
+          "endTime": "17:00",
+          "condition": "sunday",
+          "children": []
+        },
+        {
+          "id": "we-evening-cleanse",
+          "title": "Quick double cleanse, oil-based cleanser \u2192 water-based cleanser, rinsing face afterwards, then apply minoxidil into dry scalp again.",
+          "startTime": "17:00",
+          "endTime": "17:15",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "we-evening-wind",
+          "title": "Dim lights, and put on some ambient music.",
+          "startTime": "17:15",
+          "endTime": "17:30",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "we-dinner-cook",
+          "title": "Cook dinner.",
+          "startTime": "17:30",
+          "endTime": "18:30",
+          "condition": "cooking_day",
+          "children": []
+        },
+        {
+          "id": "we-dinner-relax",
+          "title": "Relax and journal downstairs.",
+          "startTime": "17:30",
+          "endTime": "18:30",
+          "condition": "!cooking_day",
+          "children": []
+        },
+        {
+          "id": "we-dinner-eat",
+          "title": "Eat dinner and wind down.",
+          "startTime": "18:30",
+          "endTime": "20:00",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "we-cleanup-cook",
+          "title": "Clean up from cooking.",
+          "startTime": "20:00",
+          "endTime": "20:30",
+          "condition": "cooking_day",
+          "children": []
+        },
+        {
+          "id": "we-cleanup-help",
+          "title": "Just help with cleanup.",
+          "startTime": "20:00",
+          "endTime": "20:30",
+          "condition": "!cooking_day",
+          "children": []
+        },
+        {
+          "id": "we-night-routine",
+          "title": "Brush teeth, floss, and tongue scrape. Then, evening skincare (toner \u2192 serum \u2192 moisturiser \u2192 eye cream) followed by some gentle stretching.",
+          "startTime": "20:30",
+          "endTime": "20:45",
+          "condition": null,
+          "children": []
+        },
+        {
+          "id": "we-sleep",
+          "title": "Settle down, fall asleep.",
+          "startTime": "20:45",
+          "endTime": "21:15",
+          "condition": null,
+          "children": []
+        }
+      ]
+    }
+  ]
+}
