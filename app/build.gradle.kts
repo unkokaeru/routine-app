@@ -21,8 +21,8 @@ android {
 
     signingConfigs {
         create("release") {
-            val ksPassword = System.getenv("KEYSTORE_PASSWORD")
-            if (ksPassword != null) {
+            val ksPassword = System.getenv("KEYSTORE_PASSWORD").orEmpty()
+            if (ksPassword.isNotEmpty()) {
                 storeFile = file("release.keystore")
                 storePassword = ksPassword
                 keyAlias = System.getenv("KEY_ALIAS")
@@ -35,7 +35,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = if (System.getenv("KEYSTORE_PASSWORD") != null) {
+            signingConfig = if (System.getenv("KEYSTORE_PASSWORD").orEmpty().isNotEmpty()) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
