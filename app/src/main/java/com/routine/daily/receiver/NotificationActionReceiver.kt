@@ -18,7 +18,6 @@ class NotificationActionReceiver : BroadcastReceiver() {
     @Inject lateinit var completionRepository: CompletionRepository
 
     override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
         val itemId = intent.getStringExtra(RoutineNotificationService.EXTRA_ITEM_ID) ?: return
         val today = LocalDate.now()
 
