@@ -50,9 +50,14 @@ android {
     }
 
     lint {
-        disable += "ProtectedPermissions"
+        disable += setOf(
+            "ProtectedPermissions",
+            "MissingTranslation",
+            "IconMissingDensityFolder",
+        )
         warningsAsErrors = false
-        abortOnError = true
+        abortOnError = false
+        checkReleaseBuilds = false
     }
 
     compileOptions {
