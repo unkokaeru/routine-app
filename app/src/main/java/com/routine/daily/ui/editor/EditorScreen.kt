@@ -38,25 +38,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.routine.daily.R
+import com.routine.daily.data.model.Routine
 import com.routine.daily.data.model.RoutineItem
 import com.routine.daily.data.model.Tag
 import java.time.format.DateTimeFormatter
+
+private val ITEM_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+private sealed interface EditorDialog {
+    data class Item(val item: RoutineItem?) : EditorDialog
+    data class TagDialog(val tag: Tag?) : EditorDialog
+    data class RoutineDialog(val routineId: String?) : EditorDialog
+    data class ConfirmDeleteItem(val item: RoutineItem) : EditorDialog
+    data class ConfirmDeleteTag(val tag: Tag) : EditorDialog
+    data class ConfirmDeleteRoutine(val routine: Routine) : EditorDialog
+}
 
 @Composable
 fun EditorScreen(
     viewModel: EditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var showItemDialog by remember { mutableStateOf(false) }
-    var editingItem by remember { mutableStateOf<RoutineItem?>(null) }
-    var showTagDialog by remember { mutableStateOf(false) }
-    var editingTag by remember { mutableStateOf<Tag?>(null) }
-    var showRoutineDialog by remember { mutableStateOf(false) }
-    var editingRoutineId by remember { mutableStateOf<String?>(null) }
+    var dialog by remember { mutableStateOf<EditorDialog?>(null) }
+    val openDialog: (EditorDialog) -> Unit = { dialog = it }
 
     if (state.isLoading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -68,69 +78,20 @@ fun EditorScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (state.routines.isNotEmpty()) {
-                val selectedIndex = state.routines
-                    .indexOfFirst { it.id == state.selectedRoutineId }
-                    .coerceAtLeast(0)
-
-                ScrollableTabRow(
-                    selectedTabIndex = selectedIndex,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    state.routines.forEachIndexed { _, routine ->
-                        Tab(
-                            selected = routine.id == state.selectedRoutineId,
-                            onClick = { viewModel.selectRoutine(routine.id) },
-                            text = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Text(routine.name)
-                                    IconButton(
-                                        onClick = {
-                                            editingRoutineId = routine.id
-                                            showRoutineDialog = true
-                                        },
-                                        modifier = Modifier.size(20.dp),
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Edit,
-                                            contentDescription = "Edit routine",
-                                            modifier = Modifier.size(14.dp),
-                                        )
-                                    }
-                                }
-                            },
-                        )
-                    }
-
-                    Tab(
-                        selected = false,
-                        onClick = {
-                            editingRoutineId = null
-                            showRoutineDialog = true
-                        },
-                        text = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Text("New")
-                            }
-                        },
-                    )
-                }
+                RoutineTabs(
+                    routines = state.routines,
+                    selectedId = state.selectedRoutineId,
+                    onSelect = viewModel::selectRoutine,
+                    onEditRoutine = { id -> dialog = EditorDialog.RoutineDialog(id) },
+                    onCreateRoutine = { dialog = EditorDialog.RoutineDialog(null) },
+                )
             } else {
                 TextButton(
-                    onClick = {
-                        editingRoutineId = null
-                        showRoutineDialog = true
-                    },
+                    onClick = { dialog = EditorDialog.RoutineDialog(null) },
                     modifier = Modifier.padding(16.dp),
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null)
-                    Text("Create your first routine")
+                    Text(stringResource(R.string.editor_create_first_routine))
                 }
             }
 
@@ -142,15 +103,12 @@ fun EditorScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Tags",
+                    text = stringResource(R.string.editor_tags),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                TextButton(onClick = {
-                    editingTag = null
-                    showTagDialog = true
-                }) {
+                TextButton(onClick = { dialog = EditorDialog.TagDialog(null) }) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text("Add Tag")
+                    Text(stringResource(R.string.editor_add_tag))
                 }
             }
 
@@ -164,11 +122,8 @@ fun EditorScreen(
                     items(state.tags, key = { it.id }) { tag ->
                         TagRow(
                             tag = tag,
-                            onEdit = {
-                                editingTag = tag
-                                showTagDialog = true
-                            },
-                            onDelete = { viewModel.deleteTag(tag) },
+                            onEdit = { dialog = EditorDialog.TagDialog(tag) },
+                            onDelete = { dialog = EditorDialog.ConfirmDeleteTag(tag) },
                         )
                     }
                 }
@@ -177,7 +132,7 @@ fun EditorScreen(
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
 
             Text(
-                text = "Items",
+                text = stringResource(R.string.editor_items),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
@@ -190,96 +145,188 @@ fun EditorScreen(
                 items(state.items, key = { it.id }) { item ->
                     EditorItemRow(
                         item = item,
-                        onEdit = {
-                            editingItem = item
-                            showItemDialog = true
-                        },
-                        onDelete = { viewModel.deleteItem(item) },
+                        onEdit = { dialog = EditorDialog.Item(item) },
+                        onDelete = { dialog = EditorDialog.ConfirmDeleteItem(item) },
                         onMoveUp = { viewModel.moveItemUp(item) },
                         onMoveDown = { viewModel.moveItemDown(item) },
                     )
                 }
 
-                item {
-                    Spacer(modifier = Modifier.height(80.dp))
-                }
+                item { Spacer(modifier = Modifier.height(80.dp)) }
             }
         }
 
-        ExtendedFloatingActionButton(
-            onClick = {
-                editingItem = null
-                showItemDialog = true
-            },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text("Add Item") },
-        )
+        if (state.selectedRoutineId != null) {
+            ExtendedFloatingActionButton(
+                onClick = { dialog = EditorDialog.Item(null) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp),
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = { Text(stringResource(R.string.editor_add_item)) },
+            )
+        }
     }
 
-    if (showItemDialog && state.selectedRoutineId != null) {
-        val parentOptions = state.items
-            .filter { it.parentId == null }
-            .map { it.id to it.title }
+    DialogHost(
+        dialog = dialog,
+        state = state,
+        onDismiss = { dialog = null },
+        openDialog = openDialog,
+        viewModel = viewModel,
+    )
+}
 
-        ItemEditorDialog(
-            item = editingItem,
-            routineId = state.selectedRoutineId!!,
-            availableParentIds = parentOptions,
-            tags = state.tags,
-            onSave = { id, parentId, title, description, startTime, endTime, condition, nestingLevel ->
-                viewModel.saveItem(
-                    id = id,
-                    routineId = state.selectedRoutineId!!,
-                    parentId = parentId,
-                    title = title,
-                    description = description,
-                    startTime = startTime,
-                    endTime = endTime,
-                    condition = condition,
-                    nestingLevel = nestingLevel,
-                )
-                showItemDialog = false
-                editingItem = null
-            },
-            onDismiss = {
-                showItemDialog = false
-                editingItem = null
-            },
-        )
+@Composable
+private fun DialogHost(
+    dialog: EditorDialog?,
+    state: EditorUiState,
+    onDismiss: () -> Unit,
+    openDialog: (EditorDialog) -> Unit,
+    viewModel: EditorViewModel,
+) {
+    when (dialog) {
+        is EditorDialog.Item -> {
+            val routineId = state.selectedRoutineId ?: return
+            ItemEditorDialog(
+                item = dialog.item,
+                routineId = routineId,
+                availableParentIds = state.items
+                    .filter { it.id != dialog.item?.id }
+                    .map { Triple(it.id, it.title, it.nestingLevel) },
+                tags = state.tags,
+                onSave = { id, parentId, title, description, startTime, endTime, condition ->
+                    viewModel.saveItem(
+                        id = id,
+                        routineId = routineId,
+                        parentId = parentId,
+                        title = title,
+                        description = description,
+                        startTime = startTime,
+                        endTime = endTime,
+                        condition = condition,
+                    )
+                    onDismiss()
+                },
+                onDismiss = onDismiss,
+            )
+        }
+        is EditorDialog.TagDialog -> {
+            TagEditorDialog(
+                tag = dialog.tag,
+                onSave = { id, name, behavior, scheduledDays, defaultValue ->
+                    viewModel.saveTag(id, name, behavior, scheduledDays, defaultValue)
+                    onDismiss()
+                },
+                onDismiss = onDismiss,
+            )
+        }
+        is EditorDialog.RoutineDialog -> {
+            val existing = state.routines.firstOrNull { it.id == dialog.routineId }
+            RoutineEditorDialog(
+                routineId = dialog.routineId,
+                routineName = existing?.name ?: "",
+                routineDays = existing?.applicableDays ?: emptyList(),
+                onSave = { id, name, days ->
+                    viewModel.saveRoutine(id, name, days)
+                    onDismiss()
+                },
+                onDelete = existing?.let { routine ->
+                    { openDialog(EditorDialog.ConfirmDeleteRoutine(routine)) }
+                },
+                onDismiss = onDismiss,
+            )
+        }
+        is EditorDialog.ConfirmDeleteItem -> {
+            ConfirmDialog(
+                title = stringResource(R.string.editor_confirm_delete_title),
+                message = stringResource(R.string.editor_confirm_delete_item, dialog.item.title),
+                confirmLabel = stringResource(R.string.editor_action_delete),
+                onConfirm = {
+                    viewModel.deleteItem(dialog.item)
+                    onDismiss()
+                },
+                onDismiss = onDismiss,
+            )
+        }
+        is EditorDialog.ConfirmDeleteTag -> {
+            ConfirmDialog(
+                title = stringResource(R.string.editor_confirm_delete_title),
+                message = stringResource(R.string.editor_confirm_delete_tag, dialog.tag.name),
+                confirmLabel = stringResource(R.string.editor_action_delete),
+                onConfirm = {
+                    viewModel.deleteTag(dialog.tag)
+                    onDismiss()
+                },
+                onDismiss = onDismiss,
+            )
+        }
+        is EditorDialog.ConfirmDeleteRoutine -> {
+            ConfirmDialog(
+                title = stringResource(R.string.editor_confirm_delete_title),
+                message = stringResource(R.string.editor_confirm_delete_routine, dialog.routine.name),
+                confirmLabel = stringResource(R.string.editor_action_delete),
+                onConfirm = {
+                    viewModel.deleteRoutine(dialog.routine.id)
+                    onDismiss()
+                },
+                onDismiss = onDismiss,
+            )
+        }
+        null -> Unit
     }
+}
 
-    if (showTagDialog) {
-        TagEditorDialog(
-            tag = editingTag,
-            onSave = { id, name, behavior, scheduledDays, defaultValue ->
-                viewModel.saveTag(id, name, behavior, scheduledDays, defaultValue)
-                showTagDialog = false
-                editingTag = null
-            },
-            onDismiss = {
-                showTagDialog = false
-                editingTag = null
-            },
-        )
-    }
+@Composable
+private fun RoutineTabs(
+    routines: List<Routine>,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    onEditRoutine: (String) -> Unit,
+    onCreateRoutine: () -> Unit,
+) {
+    val selectedIndex = routines.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
 
-    if (showRoutineDialog) {
-        val existingRoutine = state.routines.firstOrNull { it.id == editingRoutineId }
-        RoutineEditorDialog(
-            routineId = editingRoutineId,
-            routineName = existingRoutine?.name ?: "",
-            routineDays = existingRoutine?.applicableDays ?: emptyList(),
-            onSave = { id, name, days ->
-                viewModel.saveRoutine(id, name, days)
-                showRoutineDialog = false
-                editingRoutineId = null
-            },
-            onDismiss = {
-                showRoutineDialog = false
-                editingRoutineId = null
+    ScrollableTabRow(
+        selectedTabIndex = selectedIndex,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        routines.forEach { routine ->
+            Tab(
+                selected = routine.id == selectedId,
+                onClick = { onSelect(routine.id) },
+                text = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(routine.name)
+                        IconButton(
+                            onClick = { onEditRoutine(routine.id) },
+                            modifier = Modifier.size(20.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = stringResource(R.string.editor_edit),
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    }
+                },
+            )
+        }
+
+        Tab(
+            selected = false,
+            onClick = onCreateRoutine,
+            text = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Text(stringResource(R.string.editor_new_routine_tab))
+                }
             },
         )
     }
@@ -316,23 +363,30 @@ private fun TagRow(
                     .weight(1f)
                     .padding(horizontal = 8.dp),
             ) {
+                Text(text = tag.name, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    text = tag.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = "${tag.behavior.name}${if (tag.scheduledDays.isNotEmpty()) " · ${tag.scheduledDays.joinToString(", ") { it.name.take(3) }}" else ""}",
+                    text = buildString {
+                        append(tag.behavior.name)
+                        if (tag.scheduledDays.isNotEmpty()) {
+                            append(" · ")
+                            append(tag.scheduledDays.joinToString(", ") { it.name.take(3) })
+                        }
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             IconButton(onClick = onEdit, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(16.dp))
+                Icon(
+                    Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.editor_edit),
+                    modifier = Modifier.size(16.dp),
+                )
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = stringResource(R.string.editor_delete),
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.error,
                 )
@@ -349,16 +403,13 @@ private fun EditorItemRow(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
 ) {
-    val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     val startPadding = (item.nestingLevel * 24 + 16).dp
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = startPadding, end = 16.dp, top = 2.dp, bottom = 2.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Row(
             modifier = Modifier
@@ -370,8 +421,8 @@ private fun EditorItemRow(
                 if (item.startTime != null) {
                     Text(
                         text = buildString {
-                            append(item.startTime.format(timeFormatter))
-                            item.endTime?.let { append(" – ${it.format(timeFormatter)}") }
+                            append(item.startTime.format(ITEM_TIME_FORMAT))
+                            item.endTime?.let { append(" – ${it.format(ITEM_TIME_FORMAT)}") }
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
@@ -393,18 +444,30 @@ private fun EditorItemRow(
             }
 
             IconButton(onClick = onMoveUp, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.ArrowUpward, contentDescription = "Move up", modifier = Modifier.size(16.dp))
+                Icon(
+                    Icons.Default.ArrowUpward,
+                    contentDescription = stringResource(R.string.editor_move_up),
+                    modifier = Modifier.size(16.dp),
+                )
             }
             IconButton(onClick = onMoveDown, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.ArrowDownward, contentDescription = "Move down", modifier = Modifier.size(16.dp))
+                Icon(
+                    Icons.Default.ArrowDownward,
+                    contentDescription = stringResource(R.string.editor_move_down),
+                    modifier = Modifier.size(16.dp),
+                )
             }
             IconButton(onClick = onEdit, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(16.dp))
+                Icon(
+                    Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.editor_edit),
+                    modifier = Modifier.size(16.dp),
+                )
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = stringResource(R.string.editor_delete),
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.error,
                 )

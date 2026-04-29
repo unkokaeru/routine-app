@@ -1,101 +1,140 @@
-# Routine App
+# Routine
 
 A native Android app for tracking and reminding you of your daily routine, built with Kotlin, Jetpack Compose, and Material 3.
 
+[![CI](https://github.com/unkokaeru/routine-app/actions/workflows/ci.yml/badge.svg)](https://github.com/unkokaeru/routine-app/actions/workflows/ci.yml)
+
 ## Features
 
-- **Today view** — scrollable checklist auto-focused on the current time block, with check/skip/undo actions
-- **Persistent notification** — always-on foreground notification showing current task, progress bar, and Done/Skip action buttons
-- **Generalised tag & condition system** — any routine item can be conditionally shown/hidden based on tags:
-  - **Manual** tags (e.g., "My Cooking Day") — toggled by the user each day
-  - **Alternating** tags (e.g., "Shampoo Day") — auto-flip every day
-  - **Scheduled** tags (e.g., "Mon/Tue") — active on specific days of the week
-  - Items reference tags via condition expressions like `shampoo_day`, `!cooking_day`, `tag1 & tag2`
-- **Full CRUD editor** — add, edit, reorder, and delete routines, items (with nesting), and tags
-- **Stats** — streak tracking, 30-day completion heatmap, daily breakdown
-- **Import/Export** — JSON-based; app ships empty, import your routine file to get started
-- **Dark mode** — system, light, or dark theme with Material You dynamic colours
+- **Today view** — scrollable checklist auto-focused on the current pending item, with check / skip / undo actions and live progress.
+- **Persistent ongoing notification** — always-on foreground notification showing the current task, progress bar, and Done / Skip action buttons. Refreshes itself as time advances and as the data changes.
+- **Generalised tag and condition system** — any item can be conditionally shown or hidden based on tag values:
+  - **Manual** tags — toggled by the user each day (e.g. *My Cooking Day*)
+  - **Alternate** tags — auto-flip every day (e.g. *Shampoo Day*)
+  - **Scheduled** tags — active on specific days of the week
+  - Items reference tags via boolean expressions: `shampoo_day`, `!cooking_day`, `tag1 & tag2`, `(a | b) & !c`
+- **Full CRUD editor** — add, edit, reorder, and delete routines, items (with arbitrary nesting), and tags.
+- **Stats** — current streak, best streak, 30-day completion heatmap, daily breakdown.
+- **Import / export** — JSON-based; the app ships empty, import a routine file to get started, share your config via Android's standard share sheet.
+- **Theming** — system / light / dark, with Material You dynamic colours on Android 12+.
+- **Persisted preferences** — theme and notification settings survive restarts via DataStore.
+- **Backups** — Auto Backup rules include the routine database and your settings.
 
-## Setup
+## Tech stack
 
-1. **Open in Android Studio** (Hedgehog or newer recommended)
-2. Let Gradle sync — Android Studio will download the wrapper and all dependencies
-3. Build and run on an emulator or device (API 26+)
+- **Kotlin 2.0** + **Jetpack Compose** with Material 3
+- **Room** — local persistence
+- **Hilt** — dependency injection
+- **DataStore** — user preferences
+- **WorkManager** — daily reset scheduling
+- **Foreground Service** — persistent ongoing notification
+- **Kotlinx Serialization** — JSON import / export
+- **JUnit 4 + Coroutines Test** — unit tests for domain logic
 
-## First Launch
-
-The app starts empty. To load your routine:
-
-1. Copy `routine_data.json` to your phone (or use a file manager / cloud drive)
-2. Open the app → Settings → **Import Routine**
-3. Select the JSON file
-4. Your full routine with all tags and conditions will be loaded
-
-## Project Structure
+## Project layout
 
 ```
 app/src/main/java/com/routine/daily/
 ├── data/
-│   ├── db/           Room database, entities, DAOs
-│   ├── model/        Domain models, condition evaluator, import/export format
-│   └── repository/   Data access layer
-├── di/               Hilt dependency injection modules
+│   ├── db/           Room database, DAOs, entities
+│   ├── model/        Domain models, condition evaluator, import/export schema
+│   └── repository/   Data access layer (routines, tags, completions, settings, import/export)
+├── di/               Hilt modules
 ├── service/          Foreground notification service
-├── receiver/         Broadcast receivers (notification actions, boot)
+├── receiver/         Boot receiver, notification action receiver
 ├── worker/           WorkManager daily reset worker
+├── util/             Time/date flows
 └── ui/
-    ├── theme/        Material 3 theming
+    ├── theme/        Material 3 theme + ThemeMode
     ├── components/   Shared composables
     ├── today/        Today screen + ViewModel
-    ├── editor/       Editor screen + ViewModel + dialogs
+    ├── editor/       Editor screen + dialogs + ViewModel
     ├── stats/        Stats screen + ViewModel
     ├── settings/     Settings screen + ViewModel
     └── navigation/   Bottom nav + NavHost
 ```
 
-## Tag / Condition System
+## Tag / condition system
 
-The condition system is fully generalised. Any tag can be created with one of three behaviours, and any routine item can reference tags in its `condition` field:
-
-| Behaviour   | Description                                | Example                     |
-|-------------|--------------------------------------------|-----------------------------|
-| `MANUAL`    | User toggles on/off each day               | "My Cooking Day"            |
-| `ALTERNATE` | Automatically flips true/false each day    | "Shampoo Day"               |
-| `SCHEDULED` | Active on specific days of the week        | "Mon/Tue (Omoikane)"        |
+| Behaviour   | Description                              | Example                |
+|-------------|------------------------------------------|------------------------|
+| `MANUAL`    | User toggles on / off each day           | *My Cooking Day*       |
+| `ALTERNATE` | Automatically flips true / false daily   | *Shampoo Day*          |
+| `SCHEDULED` | Active on a specific set of weekdays     | *Mon / Tue (Omoikane)* |
 
 **Condition syntax:**
+
 - `tag_id` — show when tag is true
 - `!tag_id` — show when tag is false
-- `tag1 & tag2` — show when both are true (AND)
-- `tag1 | tag2` — show when either is true (OR)
-- AND binds tighter than OR
+- `a & b` — AND (binds tighter than OR)
+- `a | b` — OR
+- `( ... )` — explicit grouping
 
-## Import File Format
+Unknown identifiers evaluate to `false`. Malformed conditions fail open (the item is shown), so a typo never silently hides something.
 
-See `routine_data.json` for the full format. Key structure:
+## Getting started
+
+1. **Open in Android Studio** (Hedgehog or newer).
+2. Let Gradle sync — Android Studio will download the wrapper and all dependencies.
+3. Build and run on an emulator or device (API 26+).
+
+### First launch
+
+The app starts empty. To load a routine:
+
+1. Copy a JSON file (see `routine_data.json` for the format) to your phone.
+2. Open the app → **Settings** → **Import Routine**.
+3. Pick the file. Your full routine, tags, and conditions will be loaded.
+
+### Import file format
 
 ```json
 {
   "version": 1,
   "tags": [
-    { "id": "...", "name": "...", "behavior": "MANUAL|ALTERNATE|SCHEDULED", ... }
+    { "id": "shampoo_day", "name": "Shampoo Day", "behavior": "ALTERNATE", "defaultValue": true }
   ],
   "routines": [
     {
-      "id": "...", "name": "...", "applicableDays": ["MONDAY", ...],
+      "id": "weekday",
+      "name": "Mon–Fri",
+      "applicableDays": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
       "items": [
-        { "id": "...", "title": "...", "condition": "tag_id", "children": [...] }
+        {
+          "id": "wake",
+          "title": "Wake up",
+          "startTime": "06:30",
+          "endTime": "07:00",
+          "condition": "shampoo_day & !cooking_day",
+          "children": [
+            { "id": "wake-water", "title": "Drink water" }
+          ]
+        }
       ]
     }
   ]
 }
 ```
 
-## Tech Stack
+## Development
 
-- **Kotlin 2.0** + **Jetpack Compose** with Material 3
-- **Room** for local persistence
-- **Hilt** for dependency injection
-- **WorkManager** for daily reset scheduling
-- **Foreground Service** for persistent notification
-- **Kotlinx Serialization** for JSON import/export
+```bash
+# Run the unit tests on host JVM
+./gradlew testDebugUnitTest
+
+# Run lint
+./gradlew lintDebug
+
+# Build a debug APK
+./gradlew assembleDebug
+
+# Build a signed release (requires KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD env vars
+# and a `app/release.keystore` file; falls back to the debug keystore otherwise)
+./gradlew assembleRelease
+```
+
+CI runs unit tests, lint, and an APK build on every push and pull request.
+
+## Releases
+
+Pushing a tag matching `v*` triggers the release workflow, which builds a signed release APK (or debug-signed if no keystore secrets are configured) and attaches it to a GitHub Release.

@@ -9,26 +9,30 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.routine.daily.data.repository.SettingsRepository
 import com.routine.daily.service.RoutineNotificationService
 import com.routine.daily.ui.navigation.AppNavigation
 import com.routine.daily.ui.theme.RoutineAppTheme
 import com.routine.daily.ui.theme.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private var themeMode by mutableStateOf(ThemeMode.SYSTEM)
+    @Inject lateinit var settingsRepository: SettingsRepository
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) {
-            RoutineNotificationService.start(this)
-        }
+        if (granted) maybeStartNotificationService()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,11 +40,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         requestNotificationPermission()
 
+        val themeFlow = settingsRepository.themeMode.stateIn(
+            scope = lifecycleScope,
+            started = SharingStarted.Eagerly,
+            initialValue = ThemeMode.SYSTEM,
+        )
+
         setContent {
+            val themeMode by themeFlow.collectAsStateWithLifecycle()
             RoutineAppTheme(themeMode = themeMode) {
-                AppNavigation(
-                    onThemeChanged = { themeMode = it },
-                )
+                AppNavigation()
             }
         }
     }
@@ -51,12 +60,20 @@ class MainActivity : ComponentActivity() {
             if (ContextCompat.checkSelfPermission(this, permission) ==
                 PackageManager.PERMISSION_GRANTED
             ) {
-                RoutineNotificationService.start(this)
+                maybeStartNotificationService()
             } else {
                 notificationPermissionLauncher.launch(permission)
             }
         } else {
-            RoutineNotificationService.start(this)
+            maybeStartNotificationService()
+        }
+    }
+
+    private fun maybeStartNotificationService() {
+        lifecycleScope.launch {
+            if (settingsRepository.notificationsEnabled.first()) {
+                RoutineNotificationService.start(this@MainActivity)
+            }
         }
     }
 }

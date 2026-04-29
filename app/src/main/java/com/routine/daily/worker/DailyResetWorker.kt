@@ -8,7 +8,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.routine.daily.data.repository.TagRepository
-import com.routine.daily.service.RoutineNotificationService
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.time.Duration
@@ -17,6 +16,13 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
+/**
+ * Runs once per day, at midnight, to advance the value of `ALTERNATE` tags.
+ *
+ * The notification service observes a date-tick flow and refreshes its UI on its own;
+ * this worker only handles persistent state mutations that need to happen exactly once
+ * per calendar day even if the app is never opened.
+ */
 @HiltWorker
 class DailyResetWorker @AssistedInject constructor(
     @Assisted appContext: Context,
@@ -25,9 +31,7 @@ class DailyResetWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
-        val today = LocalDate.now()
-        tagRepository.advanceAlternateTags(today)
-        RoutineNotificationService.start(applicationContext)
+        tagRepository.advanceAlternateTags(LocalDate.now())
         return Result.success()
     }
 
