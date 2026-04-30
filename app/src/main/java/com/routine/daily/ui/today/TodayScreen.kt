@@ -20,10 +20,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.routine.daily.R
 import com.routine.daily.data.model.CompletionStatus
 import com.routine.daily.ui.components.ProgressHeader
 import com.routine.daily.ui.components.RoutineItemCard
@@ -38,41 +40,56 @@ fun TodayScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    if (state.isLoading) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator()
-        }
-        return
+    when {
+        state.isLoading -> LoadingView()
+        !state.hasData -> EmptyState(
+            title = stringResource(R.string.today_no_routine_title),
+            description = stringResource(R.string.today_no_routine_desc),
+        )
+        else -> TodayContent(state = state, viewModel = viewModel)
     }
+}
 
-    if (!state.hasData) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(32.dp),
-            ) {
-                Text(
-                    text = "No routine data",
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                Text(
-                    text = "Import a routine file from Settings to get started.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        return
+@Composable
+private fun LoadingView() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator()
     }
+}
 
+@Composable
+private fun EmptyState(title: String, description: String) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(32.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TodayContent(
+    state: TodayUiState,
+    viewModel: TodayViewModel,
+) {
     val completed = state.items.count { it.completionStatus == CompletionStatus.COMPLETED }
     val skipped = state.items.count { it.completionStatus == CompletionStatus.SKIPPED }
     val total = state.items.size
@@ -85,6 +102,7 @@ fun TodayScreen(
 
     LaunchedEffect(firstPendingIndex) {
         if (firstPendingIndex >= 0) {
+            // +2 accounts for the leading header items (date row + progress row + tags row + divider)
             listState.animateScrollToItem(firstPendingIndex + 2)
         }
     }
@@ -103,19 +121,16 @@ fun TodayScreen(
                     .getDisplayName(TextStyle.FULL, Locale.getDefault())
                 val dateStr = state.date.format(DateTimeFormatter.ofPattern("d MMMM yyyy"))
 
-                Text(
-                    text = dayName,
-                    style = MaterialTheme.typography.headlineLarge,
-                )
+                Text(text = dayName, style = MaterialTheme.typography.headlineLarge)
                 Text(
                     text = dateStr,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                if (state.routine != null) {
+                state.routine?.let {
                     Text(
-                        text = state.routine!!.name,
+                        text = it.name,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 4.dp),
@@ -149,7 +164,6 @@ fun TodayScreen(
             key = { _, item -> item.id },
         ) { index, item ->
             val isCurrent = index == firstPendingIndex
-
             RoutineItemCard(
                 item = item,
                 isCurrentItem = isCurrent,
@@ -160,8 +174,6 @@ fun TodayScreen(
             )
         }
 
-        item {
-            Spacer(modifier = Modifier.height(80.dp))
-        }
+        item { Spacer(modifier = Modifier.height(80.dp)) }
     }
 }

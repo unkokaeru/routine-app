@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.RoutineApp" parent="android:Theme.Material.Light.NoActionBar" />
+    <!--
+        Lightweight base theme used before Compose is ready (initial splash window).
+        Compose then takes over via MaterialTheme/dynamicColorScheme inside MainActivity.
+    -->
+    <style name="Theme.RoutineApp" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
 </resources>

@@ -1,22 +1,124 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Routine</string>
+
+    <!-- Notification channels -->
     <string name="notification_channel_status">Routine Status</string>
     <string name="notification_channel_status_desc">Persistent notification showing current routine progress</string>
     <string name="notification_channel_reminders">Routine Reminders</string>
     <string name="notification_channel_reminders_desc">Alerts when a new routine block starts</string>
+
+    <!-- Notification copy -->
+    <string name="notification_loading">Loading your routine…</string>
+    <string name="notification_no_routine">No routine configured for today.</string>
+    <string name="notification_all_done">All done for today!</string>
+    <string name="notification_check">Check your routine</string>
+    <string name="notification_progress_format">%1$s · %2$d/%3$d completed</string>
+    <string name="notification_summary_format">%1$d done · %2$d skipped · %3$d remaining</string>
+    <string name="notification_current_format">Current: %1$s</string>
+    <string name="notification_next_format">Next: %1$s</string>
+
+    <!-- Notification actions -->
     <string name="action_done">Done</string>
     <string name="action_skip">Skip</string>
     <string name="action_open">Open</string>
+    <string name="action_undo">Undo</string>
+
+    <!-- Bottom navigation -->
     <string name="tab_today">Today</string>
     <string name="tab_editor">Editor</string>
     <string name="tab_stats">Stats</string>
     <string name="tab_settings">Settings</string>
-    <string name="no_routine_today">No routine configured for today.</string>
+
+    <!-- Today screen -->
+    <string name="today_no_data_title">No routine data</string>
+    <string name="today_no_data_desc">Import a routine file from Settings to get started.</string>
+    <string name="today_no_routine_title">No routine for today</string>
+    <string name="today_no_routine_desc">Add a routine that includes today in the Editor.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_persistent_notification">Persistent notification</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_data_caption">Import replaces all existing data. Export creates a shareable JSON file.</string>
+    <string name="settings_about_format">Routine v%1$s</string>
+
+    <!-- Import / export -->
     <string name="import_data">Import Routine</string>
     <string name="export_data">Export Routine</string>
     <string name="import_success">Routine imported successfully.</string>
-    <string name="import_error">Failed to import routine.</string>
+    <string name="import_error_with_reason">Import failed: %1$s</string>
     <string name="export_success">Routine exported successfully.</string>
-    <string name="no_data">No routine data. Import a routine file to get started.</string>
+    <string name="export_chooser_title">Export routine</string>
+
+    <!-- Editor -->
+    <string name="editor_tags">Tags</string>
+    <string name="editor_items">Items</string>
+    <string name="editor_add_tag">Add Tag</string>
+    <string name="editor_add_item">Add Item</string>
+    <string name="editor_create_first_routine">Create your first routine</string>
+    <string name="editor_new_routine_tab">New</string>
+    <string name="editor_delete">Delete</string>
+    <string name="editor_edit">Edit</string>
+    <string name="editor_move_up">Move up</string>
+    <string name="editor_move_down">Move down</string>
+    <string name="editor_confirm_delete_title">Delete?</string>
+    <string name="editor_confirm_delete_item">Delete \"%1$s\"? Any nested items will also be removed.</string>
+    <string name="editor_confirm_delete_routine">Delete routine \"%1$s\"? All its items and history will be removed.</string>
+    <string name="editor_confirm_delete_tag">Delete tag \"%1$s\"? Items referencing it may stop being shown.</string>
+    <string name="editor_action_delete">Delete</string>
+    <string name="editor_action_cancel">Cancel</string>
+
+    <!-- Item dialog -->
+    <string name="dialog_new_item">New Item</string>
+    <string name="dialog_edit_item">Edit Item</string>
+    <string name="dialog_field_title">Title</string>
+    <string name="dialog_field_description">Description (optional)</string>
+    <string name="dialog_field_start">Start (HH:mm)</string>
+    <string name="dialog_field_end">End (HH:mm)</string>
+    <string name="dialog_field_parent">Parent</string>
+    <string name="dialog_parent_none">None (top level)</string>
+    <string name="dialog_field_condition">Condition (optional)</string>
+    <string name="dialog_condition_placeholder">e.g. shampoo_day or !cooking_day</string>
+    <string name="dialog_condition_help_format">Tags: %1$s</string>
+    <string name="dialog_save">Save</string>
+    <string name="dialog_cancel">Cancel</string>
+
+    <!-- Tag dialog -->
+    <string name="dialog_new_tag">New Tag</string>
+    <string name="dialog_edit_tag">Edit Tag</string>
+    <string name="dialog_field_name">Name</string>
+    <string name="dialog_field_behavior">Behavior</string>
+    <string name="behavior_manual">Manual – toggle yourself</string>
+    <string name="behavior_alternate">Alternate – flips each day</string>
+    <string name="behavior_scheduled">Scheduled – specific days</string>
+    <string name="dialog_active_on">Active on:</string>
+    <string name="dialog_default_value">Default value: ON</string>
+
+    <!-- Routine dialog -->
+    <string name="dialog_new_routine">New Routine</string>
+    <string name="dialog_edit_routine">Edit Routine</string>
+    <string name="dialog_routine_name">Routine name</string>
+    <string name="dialog_routine_days">Applicable days:</string>
+    <string name="dialog_delete_routine">Delete routine</string>
+
+    <!-- Stats -->
+    <string name="stats_title">Statistics</string>
+    <string name="stats_current_streak">Current Streak</string>
+    <string name="stats_best_streak">Best Streak</string>
+    <string name="stats_last_30_days">Last 30 Days</string>
+    <string name="stats_daily_breakdown">Daily Breakdown</string>
+    <string name="stats_day_singular">day</string>
+    <string name="stats_day_plural">days</string>
+    <string name="stats_completed_format">%1$d/%2$d completed</string>
+
+    <!-- Progress header -->
+    <string name="progress_done_format">%1$d done</string>
+    <string name="progress_skipped_suffix">· %1$d skipped</string>
+    <string name="progress_remaining_format">%1$d remaining</string>
 </resources>

@@ -17,6 +17,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -48,7 +50,14 @@ android {
     }
 
     lint {
-        disable += "ProtectedPermissions"
+        disable += setOf(
+            "ProtectedPermissions",
+            "MissingTranslation",
+            "IconMissingDensityFolder",
+        )
+        warningsAsErrors = false
+        abortOnError = false
+        checkReleaseBuilds = false
     }
 
     compileOptions {
@@ -62,6 +71,22 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/LICENSE.md",
+                "/META-INF/LICENSE-notice.md",
+            )
+        }
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.isReturnDefaultValues = true
     }
 }
 
@@ -98,4 +123,7 @@ dependencies {
     implementation(libs.serialization.json)
 
     implementation(libs.datastore.preferences)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -34,13 +34,13 @@ class StatsViewModel @Inject constructor(
     fun loadStats() {
         viewModelScope.launch {
             val today = LocalDate.now()
-            val thirtyDaysAgo = today.minusDays(30)
+            val thirtyDaysAgo = today.minusDays(29)
 
             val summaries = completionRepository.getDailySummaries(thirtyDaysAgo, today)
             val currentStreak = completionRepository.calculateCurrentStreak()
 
             val fullDates = completionRepository.getFullCompletionDates().sorted()
-            val bestStreak = calculateBestStreak(fullDates)
+            val bestStreak = maxOf(currentStreak, longestConsecutiveRun(fullDates))
 
             _uiState.value = StatsUiState(
                 currentStreak = currentStreak,
@@ -50,22 +50,20 @@ class StatsViewModel @Inject constructor(
             )
         }
     }
+}
 
-    private fun calculateBestStreak(sortedDates: List<LocalDate>): Int {
-        if (sortedDates.isEmpty()) return 0
-
-        var best = 1
-        var current = 1
-
-        for (i in 1 until sortedDates.size) {
-            if (sortedDates[i] == sortedDates[i - 1].plusDays(1)) {
-                current++
-                best = maxOf(best, current)
-            } else {
-                current = 1
-            }
+/** Returns the length of the longest run of consecutive dates within [sortedDates]. */
+internal fun longestConsecutiveRun(sortedDates: List<LocalDate>): Int {
+    if (sortedDates.isEmpty()) return 0
+    var best = 1
+    var current = 1
+    for (i in 1 until sortedDates.size) {
+        if (sortedDates[i] == sortedDates[i - 1].plusDays(1)) {
+            current++
+            best = maxOf(best, current)
+        } else {
+            current = 1
         }
-
-        return best
     }
+    return best
 }

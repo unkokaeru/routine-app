@@ -15,33 +15,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.routine.daily.R
 import com.routine.daily.ui.editor.EditorScreen
 import com.routine.daily.ui.settings.SettingsScreen
 import com.routine.daily.ui.stats.StatsScreen
-import com.routine.daily.ui.theme.ThemeMode
 import com.routine.daily.ui.today.TodayScreen
 
 enum class Screen(
     val route: String,
-    val label: String,
+    val labelRes: Int,
     val icon: ImageVector,
 ) {
-    TODAY("today", "Today", Icons.Default.CheckCircle),
-    EDITOR("editor", "Editor", Icons.Default.Edit),
-    STATS("stats", "Stats", Icons.Default.BarChart),
-    SETTINGS("settings", "Settings", Icons.Default.Settings),
+    TODAY("today", R.string.tab_today, Icons.Default.CheckCircle),
+    EDITOR("editor", R.string.tab_editor, Icons.Default.Edit),
+    STATS("stats", R.string.tab_stats, Icons.Default.BarChart),
+    SETTINGS("settings", R.string.tab_settings, Icons.Default.Settings),
 }
 
 @Composable
-fun AppNavigation(
-    onThemeChanged: (ThemeMode) -> Unit,
-) {
+fun AppNavigation() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -50,9 +49,10 @@ fun AppNavigation(
         bottomBar = {
             NavigationBar {
                 Screen.entries.forEach { screen ->
+                    val label = stringResource(screen.labelRes)
                     NavigationBarItem(
-                        icon = { Icon(screen.icon, contentDescription = screen.label) },
-                        label = { Text(screen.label) },
+                        icon = { Icon(screen.icon, contentDescription = label) },
+                        label = { Text(label) },
                         selected = currentDestination?.hierarchy?.any {
                             it.route == screen.route
                         } == true,
@@ -75,18 +75,10 @@ fun AppNavigation(
             startDestination = Screen.TODAY.route,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable(Screen.TODAY.route) {
-                TodayScreen()
-            }
-            composable(Screen.EDITOR.route) {
-                EditorScreen()
-            }
-            composable(Screen.STATS.route) {
-                StatsScreen()
-            }
-            composable(Screen.SETTINGS.route) {
-                SettingsScreen(onThemeChanged = onThemeChanged)
-            }
+            composable(Screen.TODAY.route) { TodayScreen() }
+            composable(Screen.EDITOR.route) { EditorScreen() }
+            composable(Screen.STATS.route) { StatsScreen() }
+            composable(Screen.SETTINGS.route) { SettingsScreen() }
         }
     }
 }

@@ -47,12 +47,10 @@ interface ItemCompletionDao {
     @Query(
         """
         SELECT date
-        FROM item_completions
-        WHERE status = 'COMPLETED'
+        FROM item_completions AS ic
         GROUP BY date
-        HAVING COUNT(*) = (
-            SELECT COUNT(*) FROM item_completions WHERE item_completions.date = date
-        )
+        HAVING COUNT(*) > 0
+           AND SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) = COUNT(*)
         ORDER BY date DESC
         """
     )

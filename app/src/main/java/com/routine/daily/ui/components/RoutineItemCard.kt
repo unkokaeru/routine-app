@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,20 +26,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.routine.daily.R
 import com.routine.daily.data.model.CompletionStatus
 import com.routine.daily.data.model.RoutineItem
-import com.routine.daily.ui.theme.Green200
 import com.routine.daily.ui.theme.Green500
 import com.routine.daily.ui.theme.Grey300
-import com.routine.daily.ui.theme.Grey600
-import com.routine.daily.ui.theme.Orange200
 import com.routine.daily.ui.theme.Orange500
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+
+private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
 fun RoutineItemCard(
@@ -51,7 +50,6 @@ fun RoutineItemCard(
     onUndo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     val startPadding = (item.nestingLevel * 24).dp
 
     val backgroundColor by animateColorAsState(
@@ -92,10 +90,10 @@ fun RoutineItemCard(
             ) {
                 if (item.startTime != null) {
                     val timeText = buildString {
-                        append(item.startTime.format(timeFormatter))
+                        append(item.startTime.format(TIME_FORMAT))
                         if (item.endTime != null) {
                             append(" – ")
-                            append(item.endTime.format(timeFormatter))
+                            append(item.endTime.format(TIME_FORMAT))
                         }
                     }
                     Text(
@@ -144,7 +142,7 @@ fun RoutineItemCard(
 
                 if (item.condition != null) {
                     Text(
-                        text = "⚙ conditional",
+                        text = "⚙ ${item.condition}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f),
                     )
@@ -156,14 +154,14 @@ fun RoutineItemCard(
                     IconButton(onClick = onComplete, modifier = Modifier.size(36.dp)) {
                         Icon(
                             imageVector = Icons.Default.Check,
-                            contentDescription = "Mark done",
+                            contentDescription = stringResource(R.string.action_done),
                             tint = Green500,
                         )
                     }
                     IconButton(onClick = onSkip, modifier = Modifier.size(36.dp)) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Skip",
+                            contentDescription = stringResource(R.string.action_skip),
                             tint = Orange500,
                         )
                     }
@@ -172,7 +170,7 @@ fun RoutineItemCard(
                     IconButton(onClick = onUndo, modifier = Modifier.size(36.dp)) {
                         Icon(
                             imageVector = Icons.Default.Undo,
-                            contentDescription = "Undo",
+                            contentDescription = stringResource(R.string.action_undo),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -203,32 +201,4 @@ private fun StatusIndicator(
             .clip(CircleShape)
             .background(color),
     )
-}
-
-@Composable
-fun TimeIndicatorLine(
-    currentTime: LocalTime,
-    modifier: Modifier = Modifier,
-) {
-    val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = currentTime.format(timeFormatter),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.width(40.dp),
-        )
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
-                .padding(vertical = 0.5.dp),
-        )
-    }
 }

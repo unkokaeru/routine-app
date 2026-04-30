@@ -18,13 +18,18 @@ import com.routine.daily.data.repository.CompletionRepository
 import com.routine.daily.data.repository.RoutineRepository
 import com.routine.daily.data.repository.TagRepository
 import com.routine.daily.receiver.NotificationActionReceiver
+import com.routine.daily.util.currentDateFlow
+import com.routine.daily.util.currentTimeFlow
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
@@ -40,7 +45,6 @@ class RoutineNotificationService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var observeJob: Job? = null
-    private var periodicJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -56,7 +60,6 @@ class RoutineNotificationService : Service() {
 
         startForeground(NOTIFICATION_ID, buildLoadingNotification())
         startObserving()
-        startPeriodicRefresh()
         return START_STICKY
     }
 
@@ -64,58 +67,48 @@ class RoutineNotificationService : Service() {
 
     override fun onDestroy() {
         observeJob?.cancel()
-        periodicJob?.cancel()
         super.onDestroy()
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun startObserving() {
         observeJob?.cancel()
         observeJob = serviceScope.launch {
-            val today = LocalDate.now()
-            val routine = routineRepository.getRoutineForDay(today.dayOfWeek) ?: run {
-                updateNotification(buildNoRoutineNotification())
-                return@launch
-            }
-
-            val itemsFlow = routineRepository.observeItemsByRoutine(routine.id)
-            val completionsFlow = completionRepository.observeCompletions(today)
-            val tagsFlow = tagRepository.observeAll()
-
-            combine(itemsFlow, completionsFlow, tagsFlow) { items, completions, tags ->
-                val tagValues = tags.associate { it.id to it.resolveValueForDate(today) }
-                val visibleItems = items.filter { item ->
-                    ConditionEvaluator.evaluate(item.condition, tagValues)
-                }
-                val enrichedItems = visibleItems.map { item ->
-                    item.copy(
-                        completionStatus = completions[item.id] ?: CompletionStatus.PENDING,
-                    )
-                }
-                Triple(routine.name, enrichedItems, tagValues)
-            }.collect { (routineName, items, _) ->
-                completionRepository.initializeForDate(today, items.map { it.id })
-                val notification = buildProgressNotification(routineName, items)
-                updateNotification(notification)
-            }
+            currentDateFlow()
+                .flatMapLatest { date -> notificationStream(date) }
+                .collect { updateNotification(it) }
         }
     }
 
-    private fun startPeriodicRefresh() {
-        periodicJob?.cancel()
-        periodicJob = serviceScope.launch {
-            while (true) {
-                delay(REFRESH_INTERVAL_MS)
-                observeJob?.cancel()
-                startObserving()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun notificationStream(date: LocalDate) =
+        routineRepository.observeAllRoutines()
+            .map { routines -> routines.firstOrNull { date.dayOfWeek in it.applicableDays } }
+            .flatMapLatest { routine ->
+                if (routine == null) {
+                    flowOf(buildNoRoutineNotification())
+                } else {
+                    combine(
+                        routineRepository.observeItemsByRoutine(routine.id),
+                        tagRepository.observeAll(),
+                        completionRepository.observeCompletions(date),
+                        currentTimeFlow(),
+                    ) { items, tags, completions, now ->
+                        val tagValues = tags.associate { it.id to it.resolveValueForDate(date) }
+                        val visible = items
+                            .filter { ConditionEvaluator.evaluate(it.condition, tagValues) }
+                            .map { it.copy(completionStatus = completions[it.id] ?: CompletionStatus.PENDING) }
+                        completionRepository.initializeForDate(date, visible.map { it.id })
+                        buildProgressNotification(routine.name, visible, now)
+                    }
+                }
             }
-        }
-    }
 
     private fun buildProgressNotification(
         routineName: String,
         items: List<RoutineItem>,
+        now: LocalTime,
     ): Notification {
-        val now = LocalTime.now()
         val total = items.size
         val completed = items.count { it.completionStatus == CompletionStatus.COMPLETED }
         val skipped = items.count { it.completionStatus == CompletionStatus.SKIPPED }
@@ -125,36 +118,41 @@ class RoutineNotificationService : Service() {
         val currentItem = findCurrentItem(items, now)
         val nextItem = findNextPendingItem(items, currentItem)
 
-        val contentTitle = "$routineName · $completed/$total completed"
+        val contentTitle = getString(
+            R.string.notification_progress_format,
+            routineName,
+            completed,
+            total,
+        )
 
         val contentText = buildString {
             if (currentItem != null) {
-                val timeStr = formatTimeRange(currentItem)
-                if (timeStr != null) append("$timeStr ")
+                formatTimeRange(currentItem)?.let { append("$it ") }
                 append(currentItem.title)
             } else if (done == total && total > 0) {
-                append("All done for today!")
+                append(getString(R.string.notification_all_done))
             } else {
-                append("Check your routine")
+                append(getString(R.string.notification_check))
             }
         }
 
         val bigText = buildString {
             append("━".repeat(20))
             append(" $progress%\n")
-
             if (currentItem != null) {
-                val status = if (currentItem.completionStatus == CompletionStatus.PENDING) "🔵" else "✅"
-                append("$status Current: ${currentItem.title}\n")
+                val status = if (currentItem.completionStatus == CompletionStatus.PENDING) "•" else "✓"
+                append("$status ")
+                append(getString(R.string.notification_current_format, currentItem.title))
+                append("\n")
             }
-
             if (nextItem != null) {
-                val timeStr = formatTimeRange(nextItem)
-                val timeNote = if (timeStr != null) " ($timeStr)" else ""
-                append("⏭ Next: ${nextItem.title}$timeNote\n")
+                val timeStr = formatTimeRange(nextItem)?.let { " ($it)" }.orEmpty()
+                append("→ ")
+                append(getString(R.string.notification_next_format, nextItem.title + timeStr))
+                append("\n")
             }
-
-            append("\n$completed done · $skipped skipped · ${total - done} remaining")
+            append("\n")
+            append(getString(R.string.notification_summary_format, completed, skipped, total - done))
         }
 
         val builder = NotificationCompat.Builder(this, CHANNEL_STATUS)
@@ -171,54 +169,45 @@ class RoutineNotificationService : Service() {
         if (currentItem != null && currentItem.completionStatus == CompletionStatus.PENDING) {
             builder.addAction(
                 R.drawable.ic_check,
-                "Done ✓",
+                getString(R.string.action_done),
                 createActionIntent(ACTION_COMPLETE, currentItem.id),
             )
             builder.addAction(
                 R.drawable.ic_skip,
-                "Skip →",
+                getString(R.string.action_skip),
                 createActionIntent(ACTION_SKIP, currentItem.id),
             )
         }
 
-        builder.addAction(
-            0,
-            "Open",
-            createOpenIntent(),
-        )
+        builder.addAction(0, getString(R.string.action_open), createOpenIntent())
 
         return builder.build()
     }
 
     private fun buildLoadingNotification(): Notification =
-        NotificationCompat.Builder(this, CHANNEL_STATUS)
-            .setSmallIcon(R.drawable.ic_check)
-            .setContentTitle("Routine")
-            .setContentText("Loading your routine…")
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setContentIntent(createOpenIntent())
-            .build()
+        baseNotification(getString(R.string.notification_loading))
 
     private fun buildNoRoutineNotification(): Notification =
+        baseNotification(getString(R.string.notification_no_routine))
+
+    private fun baseNotification(text: String): Notification =
         NotificationCompat.Builder(this, CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_check)
-            .setContentTitle("Routine")
-            .setContentText("No routine configured for today.")
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(createOpenIntent())
             .build()
 
     private fun findCurrentItem(items: List<RoutineItem>, now: LocalTime): RoutineItem? {
-        val timeBasedCurrent = items.firstOrNull { item ->
+        items.firstOrNull { item ->
             item.completionStatus == CompletionStatus.PENDING &&
                 item.startTime != null &&
                 item.endTime != null &&
                 !now.isBefore(item.startTime) &&
                 now.isBefore(item.endTime)
-        }
-        if (timeBasedCurrent != null) return timeBasedCurrent
+        }?.let { return it }
 
         return items.firstOrNull { it.completionStatus == CompletionStatus.PENDING }
     }
@@ -227,20 +216,19 @@ class RoutineNotificationService : Service() {
         items: List<RoutineItem>,
         currentItem: RoutineItem?,
     ): RoutineItem? {
-        if (currentItem == null) return items.firstOrNull { it.completionStatus == CompletionStatus.PENDING }
-
+        if (currentItem == null) {
+            return items.firstOrNull { it.completionStatus == CompletionStatus.PENDING }
+        }
         val currentIndex = items.indexOf(currentItem)
-        return items
-            .drop(currentIndex + 1)
+        return items.drop(currentIndex + 1)
             .firstOrNull { it.completionStatus == CompletionStatus.PENDING }
     }
 
     private fun formatTimeRange(item: RoutineItem): String? {
-        val formatter = DateTimeFormatter.ofPattern("HH:mm")
         return when {
             item.startTime != null && item.endTime != null ->
-                "${item.startTime.format(formatter)} - ${item.endTime.format(formatter)}"
-            item.startTime != null -> item.startTime.format(formatter)
+                "${item.startTime.format(TIME_FORMATTER)} – ${item.endTime.format(TIME_FORMATTER)}"
+            item.startTime != null -> item.startTime.format(TIME_FORMATTER)
             else -> null
         }
     }
@@ -271,7 +259,7 @@ class RoutineNotificationService : Service() {
             this,
             requestCode + itemId.hashCode(),
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 
@@ -314,7 +302,8 @@ class RoutineNotificationService : Service() {
         const val REQUEST_OPEN = 1000
         const val REQUEST_COMPLETE = 2000
         const val REQUEST_SKIP = 3000
-        const val REFRESH_INTERVAL_MS = 60_000L
+
+        private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
         fun start(context: Context) {
             val intent = Intent(context, RoutineNotificationService::class.java)

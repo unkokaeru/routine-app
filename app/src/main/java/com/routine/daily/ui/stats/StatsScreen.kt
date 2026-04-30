@@ -30,9 +30,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.routine.daily.R
 import com.routine.daily.data.db.dao.DailySummary
 import com.routine.daily.ui.theme.Green200
 import com.routine.daily.ui.theme.Green500
@@ -66,7 +69,7 @@ fun StatsScreen(
     ) {
         item {
             Text(
-                text = "Statistics",
+                text = stringResource(R.string.stats_title),
                 style = MaterialTheme.typography.headlineLarge,
             )
         }
@@ -77,13 +80,13 @@ fun StatsScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 StreakCard(
-                    title = "Current Streak",
+                    title = stringResource(R.string.stats_current_streak),
                     value = state.currentStreak,
                     icon = Icons.Default.LocalFireDepartment,
                     modifier = Modifier.weight(1f),
                 )
                 StreakCard(
-                    title = "Best Streak",
+                    title = stringResource(R.string.stats_best_streak),
                     value = state.bestStreak,
                     icon = Icons.Default.Star,
                     modifier = Modifier.weight(1f),
@@ -91,13 +94,11 @@ fun StatsScreen(
             }
         }
 
-        item {
-            CompletionCalendar(summaries = state.dailySummaries)
-        }
+        item { CompletionCalendar(summaries = state.dailySummaries) }
 
         item {
             Text(
-                text = "Daily Breakdown",
+                text = stringResource(R.string.stats_daily_breakdown),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -107,9 +108,7 @@ fun StatsScreen(
             DailySummaryRow(summary = summary)
         }
 
-        item {
-            Spacer(modifier = Modifier.height(80.dp))
-        }
+        item { Spacer(modifier = Modifier.height(80.dp)) }
     }
 }
 
@@ -117,7 +116,7 @@ fun StatsScreen(
 private fun StreakCard(
     title: String,
     value: Int,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -148,7 +147,11 @@ private fun StreakCard(
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Text(
-                text = if (value == 1) "day" else "days",
+                text = if (value == 1) {
+                    stringResource(R.string.stats_day_singular)
+                } else {
+                    stringResource(R.string.stats_day_plural)
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
             )
@@ -165,11 +168,9 @@ private fun CompletionCalendar(
     val today = LocalDate.now()
     val thirtyDaysAgo = today.minusDays(29)
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = "Last 30 Days",
+            text = stringResource(R.string.stats_last_30_days),
             style = MaterialTheme.typography.titleLarge,
         )
 
@@ -247,7 +248,11 @@ private fun DailySummaryRow(summary: DailySummary) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "${summary.completed}/${summary.total} completed",
+                    text = stringResource(
+                        R.string.stats_completed_format,
+                        summary.completed,
+                        summary.total,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

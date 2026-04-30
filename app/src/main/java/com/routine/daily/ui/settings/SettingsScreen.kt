@@ -27,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -41,17 +42,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.routine.daily.BuildConfig
+import com.routine.daily.R
 import com.routine.daily.ui.theme.ThemeMode
 import java.io.File
 
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
-    onThemeChanged: (ThemeMode) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -77,6 +80,7 @@ fun SettingsScreen(
         }
     }
 
+    val exportChooserTitle = stringResource(R.string.export_chooser_title)
     LaunchedEffect(state.exportedJson) {
         state.exportedJson?.let { json ->
             val file = File(context.cacheDir, "routine_export.json")
@@ -91,159 +95,177 @@ fun SettingsScreen(
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(shareIntent, "Export Routine"))
+            context.startActivity(Intent.createChooser(shareIntent, exportChooserTitle))
             viewModel.clearExportedJson()
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            text = "Settings",
-            style = MaterialTheme.typography.headlineLarge,
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            ),
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = "Appearance",
-                    style = MaterialTheme.typography.titleMedium,
-                )
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineLarge,
+            )
 
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    ThemeMode.entries.forEachIndexed { index, mode ->
-                        SegmentedButton(
-                            selected = state.themeMode == mode,
-                            onClick = {
-                                viewModel.setThemeMode(mode)
-                                onThemeChanged(mode)
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = ThemeMode.entries.size,
-                            ),
-                            icon = {
-                                Icon(
-                                    imageVector = when (mode) {
-                                        ThemeMode.SYSTEM -> Icons.Default.PhoneAndroid
-                                        ThemeMode.LIGHT -> Icons.Default.LightMode
-                                        ThemeMode.DARK -> Icons.Default.DarkMode
-                                    },
-                                    contentDescription = null,
-                                )
-                            },
-                        ) {
-                            Text(mode.name.lowercase().replaceFirstChar { it.uppercase() })
-                        }
-                    }
-                }
-            }
+            AppearanceSection(
+                themeMode = state.themeMode,
+                onThemeChange = viewModel::setThemeMode,
+            )
+
+            NotificationsSection(
+                enabled = state.notificationsEnabled,
+                onToggle = viewModel::setNotificationsEnabled,
+            )
+
+            DataSection(
+                onImport = { importLauncher.launch("application/json") },
+                onExport = viewModel::exportData,
+            )
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(R.string.settings_about_format, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.height(80.dp))
         }
+    }
+}
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            ),
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = "Notifications",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+@Composable
+private fun AppearanceSection(
+    themeMode: ThemeMode,
+    onThemeChange: (ThemeMode) -> Unit,
+) {
+    SettingsCard(title = stringResource(R.string.settings_appearance)) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            ThemeMode.entries.forEachIndexed { index, mode ->
+                SegmentedButton(
+                    selected = themeMode == mode,
+                    onClick = { onThemeChange(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index = index,
+                        count = ThemeMode.entries.size,
+                    ),
+                    icon = {
                         Icon(
-                            imageVector = if (state.notificationsEnabled) {
-                                Icons.Default.Notifications
-                            } else {
-                                Icons.Default.NotificationsOff
+                            imageVector = when (mode) {
+                                ThemeMode.SYSTEM -> Icons.Default.PhoneAndroid
+                                ThemeMode.LIGHT -> Icons.Default.LightMode
+                                ThemeMode.DARK -> Icons.Default.DarkMode
                             },
                             contentDescription = null,
                         )
-                        Text("Persistent notification")
-                    }
-                    Switch(
-                        checked = state.notificationsEnabled,
-                        onCheckedChange = { viewModel.setNotificationsEnabled(it) },
+                    },
+                ) {
+                    Text(
+                        text = when (mode) {
+                            ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+                            ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
+                            ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
+                        },
                     )
                 }
             }
         }
+    }
+}
 
-        Card(
+@Composable
+private fun NotificationsSection(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    SettingsCard(title = stringResource(R.string.settings_notifications)) {
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "Data",
-                    style = MaterialTheme.typography.titleMedium,
+                Icon(
+                    imageVector = if (enabled) {
+                        Icons.Default.Notifications
+                    } else {
+                        Icons.Default.NotificationsOff
+                    },
+                    contentDescription = null,
                 )
-
-                OutlinedButton(
-                    onClick = { importLauncher.launch("application/json") },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Default.Download, contentDescription = null)
-                    Text("Import Routine", modifier = Modifier.padding(start = 8.dp))
-                }
-
-                OutlinedButton(
-                    onClick = { viewModel.exportData() },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Default.Upload, contentDescription = null)
-                    Text("Export Routine", modifier = Modifier.padding(start = 8.dp))
-                }
-
-                Text(
-                    text = "Import replaces all existing data. Export creates a shareable JSON file.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(stringResource(R.string.settings_persistent_notification))
             }
+            Switch(checked = enabled, onCheckedChange = onToggle)
+        }
+    }
+}
+
+@Composable
+private fun DataSection(
+    onImport: () -> Unit,
+    onExport: () -> Unit,
+) {
+    SettingsCard(title = stringResource(R.string.settings_data)) {
+        OutlinedButton(
+            onClick = onImport,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Default.Download, contentDescription = null)
+            Text(
+                text = stringResource(R.string.import_data),
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
 
-        HorizontalDivider()
+        OutlinedButton(
+            onClick = onExport,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Default.Upload, contentDescription = null)
+            Text(
+                text = stringResource(R.string.export_data),
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
 
         Text(
-            text = "Routine v1.0.0",
+            text = stringResource(R.string.settings_data_caption),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
 
-        Spacer(modifier = Modifier.height(80.dp))
-
-        SnackbarHost(hostState = snackbarHostState)
+@Composable
+private fun SettingsCard(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            content()
+        }
     }
 }

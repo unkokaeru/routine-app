@@ -9,10 +9,14 @@ import com.routine.daily.data.model.TagBehavior
 import com.routine.daily.data.repository.RoutineRepository
 import com.routine.daily.data.repository.TagRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -26,13 +30,9 @@ data class EditorUiState(
     val items: List<RoutineItem> = emptyList(),
     val tags: List<Tag> = emptyList(),
     val isLoading: Boolean = true,
-    val editingItem: RoutineItem? = null,
-    val editingTag: Tag? = null,
-    val showItemDialog: Boolean = false,
-    val showTagDialog: Boolean = false,
-    val showRoutineDialog: Boolean = false,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class EditorViewModel @Inject constructor(
     private val routineRepository: RoutineRepository,
@@ -40,28 +40,28 @@ class EditorViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val selectedRoutineId = MutableStateFlow<String?>(null)
-    private val refreshTrigger = MutableStateFlow(0L)
 
     val uiState: StateFlow<EditorUiState> = combine(
         routineRepository.observeAllRoutines(),
         tagRepository.observeAll(),
         selectedRoutineId,
-        refreshTrigger,
-    ) { routines, tags, selectedId, _ ->
+    ) { routines, tags, selectedId ->
+        Triple(routines, tags, selectedId)
+    }.flatMapLatest { (routines, tags, selectedId) ->
         val effectiveId = selectedId ?: routines.firstOrNull()?.id
-        val items = if (effectiveId != null) {
-            routineRepository.getItemsByRoutine(effectiveId)
+        if (effectiveId == null) {
+            flowOf(EditorUiState(routines = routines, tags = tags, isLoading = false))
         } else {
-            emptyList()
+            routineRepository.observeItemsByRoutine(effectiveId).map { items ->
+                EditorUiState(
+                    routines = routines,
+                    selectedRoutineId = effectiveId,
+                    items = items,
+                    tags = tags,
+                    isLoading = false,
+                )
+            }
         }
-
-        EditorUiState(
-            routines = routines,
-            selectedRoutineId = effectiveId,
-            items = items,
-            tags = tags,
-            isLoading = false,
-        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -86,7 +86,6 @@ class EditorViewModel @Inject constructor(
             )
             routineRepository.saveRoutine(routine)
             if (id == null) selectedRoutineId.value = routine.id
-            refresh()
         }
     }
 
@@ -94,8 +93,7 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             val routine = routineRepository.getRoutineById(routineId) ?: return@launch
             routineRepository.deleteRoutine(routine)
-            selectedRoutineId.value = null
-            refresh()
+            if (selectedRoutineId.value == routineId) selectedRoutineId.value = null
         }
     }
 
@@ -108,13 +106,17 @@ class EditorViewModel @Inject constructor(
         startTime: LocalTime?,
         endTime: LocalTime?,
         condition: String?,
-        nestingLevel: Int,
     ) {
         viewModelScope.launch {
             val sortOrder = if (id == null) {
                 routineRepository.getNextSortOrder(routineId, parentId)
             } else {
                 routineRepository.getItemById(id)?.sortOrder ?: 0
+            }
+            val nestingLevel = if (parentId == null) {
+                0
+            } else {
+                (routineRepository.getItemById(parentId)?.nestingLevel ?: 0) + 1
             }
             val item = RoutineItem(
                 id = id ?: UUID.randomUUID().toString(),
@@ -129,44 +131,28 @@ class EditorViewModel @Inject constructor(
                 nestingLevel = nestingLevel,
             )
             routineRepository.saveItem(item)
-            refresh()
         }
     }
 
     fun deleteItem(item: RoutineItem) {
         viewModelScope.launch {
             routineRepository.deleteItem(item)
-            refresh()
         }
     }
 
-    fun moveItemUp(item: RoutineItem) {
-        viewModelScope.launch {
-            val routineId = item.routineId
-            val items = routineRepository.getItemsByRoutine(routineId)
-            val siblings = items.filter { it.parentId == item.parentId }
-            val index = siblings.indexOfFirst { it.id == item.id }
-            if (index > 0) {
-                val prev = siblings[index - 1]
-                routineRepository.saveItem(item.copy(sortOrder = prev.sortOrder))
-                routineRepository.saveItem(prev.copy(sortOrder = item.sortOrder))
-                refresh()
-            }
-        }
-    }
+    fun moveItemUp(item: RoutineItem) = swapWithSibling(item, offset = -1)
+    fun moveItemDown(item: RoutineItem) = swapWithSibling(item, offset = +1)
 
-    fun moveItemDown(item: RoutineItem) {
+    private fun swapWithSibling(item: RoutineItem, offset: Int) {
         viewModelScope.launch {
-            val routineId = item.routineId
-            val items = routineRepository.getItemsByRoutine(routineId)
-            val siblings = items.filter { it.parentId == item.parentId }
+            val siblings = routineRepository.getItemsByRoutine(item.routineId)
+                .filter { it.parentId == item.parentId }
             val index = siblings.indexOfFirst { it.id == item.id }
-            if (index < siblings.size - 1) {
-                val next = siblings[index + 1]
-                routineRepository.saveItem(item.copy(sortOrder = next.sortOrder))
-                routineRepository.saveItem(next.copy(sortOrder = item.sortOrder))
-                refresh()
-            }
+            val targetIndex = index + offset
+            if (index < 0 || targetIndex !in siblings.indices) return@launch
+            val other = siblings[targetIndex]
+            routineRepository.saveItem(item.copy(sortOrder = other.sortOrder))
+            routineRepository.saveItem(other.copy(sortOrder = item.sortOrder))
         }
     }
 
@@ -178,8 +164,13 @@ class EditorViewModel @Inject constructor(
         defaultValue: Boolean,
     ) {
         viewModelScope.launch {
+            val effectiveId = id ?: name.trim()
+                .lowercase()
+                .replace(Regex("[^a-z0-9]+"), "_")
+                .trim('_')
+                .ifEmpty { UUID.randomUUID().toString().take(8) }
             val tag = Tag(
-                id = id ?: name.lowercase().replace(" ", "_"),
+                id = effectiveId,
                 name = name,
                 behavior = behavior,
                 scheduledDays = scheduledDays,
@@ -189,18 +180,12 @@ class EditorViewModel @Inject constructor(
                 },
             )
             tagRepository.save(tag)
-            refresh()
         }
     }
 
     fun deleteTag(tag: Tag) {
         viewModelScope.launch {
             tagRepository.delete(tag)
-            refresh()
         }
-    }
-
-    private fun refresh() {
-        refreshTrigger.value = System.currentTimeMillis()
     }
 }
