@@ -138,3 +138,9 @@ CI runs unit tests, lint, and an APK build on every push and pull request.
 ## Releases
 
 Pushing a tag matching `v*` triggers the release workflow, which builds a signed release APK (or debug-signed if no keystore secrets are configured) and attaches it to a GitHub Release.
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the version history.
+
+## License
+
+[MIT](LICENSE) © unkokaeru
